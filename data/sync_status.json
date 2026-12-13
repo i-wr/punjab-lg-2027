@@ -1,0 +1,10 @@
+{
+  "last_checked": "2026-12-13T18:15:00+05:00",
+  "candidate_count": 0,
+  "sources_checked": [
+    "https://ecp.gov.pk/",
+    "https://lgcd.punjab.gov.pk/"
+  ],
+  "new_links_detected": [],
+  "notes": "Initial setup. Automated check runs every 6 hours via GitHub Actions."
+}
