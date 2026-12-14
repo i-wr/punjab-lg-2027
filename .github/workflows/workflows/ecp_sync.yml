@@ -1,0 +1,60 @@
+name: Sync ECP & LGCD Punjab LG 2027
+
+on:
+  schedule:
+    # Runs every hour automatically
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run official-source collector
+        run: python3 scripts/sync_ecp.py
+
+      - name: Commit updated status, notifications & history
+        run: |
+          git config user.name "ecp-sync-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/sync_status.json data/notifications.json data/history/
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: official source sync update"
+            git push
+          else
+            echo "No new changes detected."
+          fi
+
+      - name: Open GitHub Issue if new official PDFs need verification
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const status = JSON.parse(fs.readFileSync('data/sync_status.json', 'utf8'));
+            const links = status.new_links_detected || [];
+            if (links.length === 0) return;
+            const body = [
+              `Automated collector detected **${links.length}** new official PDF link(s) at ${status.last_attempted_check}:`,
+              '',
+              ...links.map(u => `- ${u}`),
+              '',
+              'Status: `verification_pending`. Review the PDF before importing structured records into `data/candidates.json` or `data/uc_voters.json`.'
+            ].join('\n');
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `[Verification Pending] ${links.length} new official PDF(s) detected`,
+              body
+            });
