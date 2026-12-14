@@ -1,0 +1,77 @@
+{
+  "source": "ECP Phase 1 Election Schedule (Issued Dec 2, 2026)",
+  "source_url": "https://thursdaytimes.com/2026/12/02/news/political/ecp-issues-schedule-for-7-feb-punjab-local-polls-in-21-districts/",
+  "updated_at": "2026-12-15T00:00:00+05:00",
+  "milestones": [
+    {
+      "title_en": "Dec 10, 2026 — Public Notice by Returning Officers",
+      "desc_en": "Election schedule formally posted across 21 Phase 1 districts.",
+      "title_ur": "10 دسمبر 2026 — ریٹرننگ افسران کی جانب سے پبلک نوٹس",
+      "desc_ur": "تمام 21 اضلاع میں شیڈول آویزاں کیا جائے گا۔",
+      "title_skr": "10 دسمبر 2026 — ریٹرننگ افسراں دا پبلک نوٹس",
+      "desc_skr": "سارے 21 ضلعیاں وچ شیڈول لایا ویسی۔",
+      "start_date": "2026-12-10",
+      "end_date": "2026-12-10"
+    },
+    {
+      "title_en": "Dec 14–18, 2026 — Filing of Nomination Papers",
+      "desc_en": "List of nominated candidates publishes Dec 19, 2026.",
+      "title_ur": "14 تا 18 دسمبر 2026 — کاغذات نامزدگی جمع کروانا",
+      "desc_ur": "فہرست 19 دسمبر 2026 کو جاری ہوگی۔",
+      "title_skr": "14 توں 18 دسمبر 2026 — کاغذ نامزدگی جمع کراوݨ",
+      "desc_skr": "لسٹ 19 دسمبر 2026 کوں آسی۔",
+      "start_date": "2026-12-14",
+      "end_date": "2026-12-18"
+    },
+    {
+      "title_en": "Dec 21–26, 2026 — Scrutiny of Nominations",
+      "desc_en": "List of validly nominated candidates publishes Dec 28, 2026.",
+      "title_ur": "21 تا 26 دسمبر 2026 — کاغذات کی جانچ پڑتال",
+      "desc_ur": "درست کاغذات کی فہرست 28 دسمبر کو جاری ہوگی۔",
+      "title_skr": "21 توں 26 دسمبر 2026 — کاغذات دی جانچ پڑتال",
+      "desc_skr": "صحیح کاغذات دی لسٹ 28 دسمبر کوں آسی۔",
+      "start_date": "2026-12-21",
+      "end_date": "2026-12-26"
+    },
+    {
+      "title_en": "Dec 29, 2026 – Jan 1, 2027 — Appeals Filing",
+      "desc_en": "Decisions by Jan 6, 2027; revised list Jan 7, 2027.",
+      "title_ur": "29 دسمبر 2026 تا 1 جنوری 2027 — اپیلیں دائر کرنا",
+      "desc_ur": "فیصلے 6 جنوری تک؛ نظرثانی شدہ فہرست 7 جنوری۔",
+      "title_skr": "29 دسمبر 2026 توں 1 جنوری 2027 — اپیلاں",
+      "desc_skr": "فیصلے 6 جنوری تائیں؛ نویں لسٹ 7 جنوری۔",
+      "start_date": "2026-12-29",
+      "end_date": "2027-01-01"
+    },
+    {
+      "title_en": "Jan 8, 2027 — Last Date for Withdrawals",
+      "desc_en": "Revised list publishes Jan 9, 2027.",
+      "title_ur": "8 جنوری 2027 — کاغذات واپس لینے کی آخری تاریخ",
+      "desc_ur": "نظرثانی شدہ فہرست 9 جنوری کو جاری ہوگی۔",
+      "title_skr": "8 جنوری 2027 — کاغذ واپس گھنݨ دی آخری تاریخ",
+      "desc_skr": "نویں لسٹ 9 جنوری کوں آسی۔",
+      "start_date": "2027-01-08",
+      "end_date": "2027-01-08"
+    },
+    {
+      "title_en": "Jan 11, 2027 — Election Symbols & Final Contesting List",
+      "desc_en": "Official candidate data becomes available for public import.",
+      "title_ur": "11 جنوری 2027 — انتخابی نشانات اور حتمی فہرست",
+      "desc_ur": "سرکاری امیدوار ڈیٹا امپورٹ کے لیے دستیاب ہوگا۔",
+      "title_skr": "11 جنوری 2027 — انتخابی نشان اتے حتمی لسٹ",
+      "desc_skr": "سرکاری امیدوار ڈیٹا امپورٹ کیتے تیار تھیسی۔",
+      "start_date": "2027-01-11",
+      "end_date": "2027-01-11"
+    },
+    {
+      "title_en": "Feb 7, 2027 — Polling Day (8:00 AM – 4:00 PM)",
+      "desc_en": "Sunday. Results declared Feb 8–10, 2027.",
+      "title_ur": "7 فروری 2027 — پولنگ ڈے (صبح 8 تا شام 4 بجے)",
+      "desc_ur": "اتوار۔ نتائج کا اعلان 8 تا 10 فروری 2027۔",
+      "title_skr": "7 فروری 2027 — پولنگ ڈے (صبح 8 توں شام 4 وجے)",
+      "desc_skr": "اتوار۔ نتیجے 8 توں 10 فروری 2027 کوں آسن۔",
+      "start_date": "2027-02-07",
+      "end_date": "2027-02-07"
+    }
+  ]
+}
