@@ -1,16 +1,14 @@
 {
-  "last_attempted_check": "2026-12-15T00:00:00+05:00",
-  "last_successful_update": "2026-12-15T00:00:00+05:00",
-  "last_checked": "2026-12-15T00:00:00+05:00",
+  "last_checked": "2026-12-14T21:09:14+00:00",
   "candidate_count": 0,
-  "pending_verification_count": 0,
   "sources_checked": [
     "https://ecp.gov.pk/",
-    "https://lgcd.punjab.gov.pk/",
-    "https://lgcd.punjab.gov.pk/notifications"
+    "https://lgcd.punjab.gov.pk/"
   ],
-  "seen_pdf_links": [],
   "new_links_detected": [],
-  "errors": [],
-  "notes": "Collector v2 initialized. Runs hourly via GitHub Actions."
+  "seen_pdf_links": [],
+  "errors": [
+    "https://ecp.gov.pk/: HTTPError: HTTP Error 500: Internal Server Error"
+  ],
+  "notes": "Checked 2 official portals. 0 new PDF link(s) detected."
 }
