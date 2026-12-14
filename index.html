@@ -11,17 +11,20 @@
   <title>Punjab Local Government Elections 2027 — All 3,161 Official Phase 1 UCs</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
             sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
-            rtl: ['Noto Naskh Arabic', 'Tahoma', 'Arial', 'sans-serif'],
+            rtl: ['Noto Nastaliq Urdu', 'Tahoma', 'Arial', 'sans-serif'],
           },
           colors: {
             civic: {
@@ -43,7 +46,7 @@
       -webkit-tap-highlight-color: transparent;
     }
     html[dir="rtl"] body {
-      font-family: 'Noto Naskh Arabic', 'Segoe UI', 'Tahoma', sans-serif;
+      font-family: 'Noto Nastaliq Urdu', 'Segoe UI', 'Tahoma', sans-serif;
       line-height: 1.65;
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
@@ -64,19 +67,7 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Verified Data Banner -->
-  <div class="bg-emerald-50 border-b border-emerald-200 text-emerald-950 text-xs px-3 sm:px-6 py-2">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-start sm:items-center gap-2 min-w-0">
-        <i data-lucide="badge-check" class="w-4 h-4 text-emerald-700 shrink-0 mt-0.5 sm:mt-0"></i>
-        <span data-i18n="bannerText"><strong>Verified Official Gazette Data (Zero Demo Records):</strong> All 21 Phase 1 districts, 214 local bodies, and 3,161 Union Councils from the Oct 6, 2026 Punjab Gazette are embedded. Nominations open Dec 14–18, 2026; candidate lists publish Jan 11, 2027.</span>
-      </div>
-      <div class="flex items-center gap-3 shrink-0">
-        <span id="liveSyncBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-white border border-emerald-200 text-emerald-800"></span>
-        <button id="bannerImportBtn" class="text-emerald-800 underline font-semibold hover:text-emerald-950 shrink-0" data-i18n="importEcpBtn">Import ECP Candidates</button>
-      </div>
-    </div>
-  </div>
+
 
   <!-- Sticky Top Header with Global Search at Top + Language Switcher -->
   <header class="bg-civic-900 text-white shadow-md sticky top-0 z-40" style="padding-top: env(safe-area-inset-top);">
@@ -112,6 +103,9 @@
               placeholder="Search candidate, UC, district, Chak # (typos allowed)..." />
             <button id="topSearchClear" type="button" class="hidden px-2 text-slate-400 hover:text-slate-700" aria-label="Clear search">
               <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+            <button id="scanBannerBtn" type="button" title="Scan Election Banner" class="px-3 py-2 bg-slate-100 hover:bg-emerald-100 text-civic-900 border-s border-slate-200 font-semibold text-xs min-h-[40px] shrink-0 flex items-center gap-1 transition">
+              <i data-lucide="scan-line" class="w-4 h-4"></i><span class="hidden sm:inline" data-i18n="scanBtn">Scan</span>
             </button>
             <button id="topSearchBtn" type="button" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-emerald-950 font-bold text-xs sm:text-sm min-h-[40px] shrink-0 transition" data-i18n="searchBtn">Search</button>
           </div>
@@ -231,6 +225,31 @@
         </div>
       </div>
 
+      <!-- Interactive Geographical Map of Punjab (All 21 Phase 1 Districts) -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Interactive Map — All 21 Phase 1 Districts</h2>
+              <p class="text-xs text-slate-500">Marker size reflects total UCs. Click any district to view Urban/Rural counts, Gazette PDF, or open its UCs.</p>
+            </div>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">21 District Markers</span>
+          </div>
+          <div id="punjabMap" class="h-80 sm:h-96 rounded-xl border border-slate-200 z-10 bg-slate-100"></div>
+        </div>
+
+        <!-- District Comparison Tool -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3">
+          <h2 class="text-base font-bold text-slate-900">Compare Districts</h2>
+          <p class="text-xs text-slate-500">Side-by-side Phase 1 comparison.</p>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <select id="cmpDistA" class="px-2.5 py-2 border border-slate-300 rounded-lg bg-white min-h-[38px]"></select>
+            <select id="cmpDistB" class="px-2.5 py-2 border border-slate-300 rounded-lg bg-white min-h-[38px]"></select>
+          </div>
+          <div id="cmpResults" class="space-y-2 text-xs pt-1"></div>
+        </div>
+      </div>
+
       <!-- All 21 Phase 1 District Cards -->
       <div>
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -247,8 +266,8 @@
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3 sm:p-4 space-y-3">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3">
           <div class="lg:col-span-2 relative">
-            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
-            <input id="ucSearchInput" type="search" data-i18n-placeholder="ucSearchPlaceholder" placeholder="Search UC name, Chak #, local body, district (typos OK)..." class="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg min-h-[42px] focus:outline-none focus:ring-2 focus:ring-civic-600" />
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute start-3 top-3"></i>
+            <input id="ucSearchInput" type="search" data-i18n-placeholder="ucSearchPlaceholder" placeholder="Search UC name, Chak #, local body, district (typos OK)..." class="w-full ps-9 pe-3 py-2 text-sm border border-slate-300 rounded-lg min-h-[42px] focus:outline-none focus:ring-2 focus:ring-civic-600" />
           </div>
           <select id="ucDistrictFilter" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white min-h-[42px] focus:outline-none focus:ring-2 focus:ring-civic-600"></select>
           <select id="ucBodyFilter" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white min-h-[42px] focus:outline-none focus:ring-2 focus:ring-civic-600"></select>
@@ -310,8 +329,8 @@
     <section id="tab-candidates" class="hidden space-y-4">
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="lg:col-span-2 relative">
-          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
-          <input id="candSearchInput" type="search" data-i18n-placeholder="candSearchPlaceholder" placeholder="Search candidate name, party, UC, district (typos OK)..." class="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg min-h-[42px] focus:outline-none focus:ring-2 focus:ring-civic-600" />
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute start-3 top-3"></i>
+          <input id="candSearchInput" type="search" data-i18n-placeholder="candSearchPlaceholder" placeholder="Search candidate name, party, UC, district (typos OK)..." class="w-full ps-9 pe-3 py-2 text-sm border border-slate-300 rounded-lg min-h-[42px] focus:outline-none focus:ring-2 focus:ring-civic-600" />
         </div>
         <select id="candDistrictFilter" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white min-h-[42px] focus:outline-none focus:ring-2 focus:ring-civic-600"></select>
         <select id="candHistoryFilter" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white min-h-[42px] focus:outline-none focus:ring-2 focus:ring-civic-600"></select>
@@ -344,7 +363,7 @@
             <h2 class="text-base font-bold text-slate-900" data-i18n="schedTitle">Official ECP Phase 1 Election Calendar</h2>
             <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap" data-i18n="schedBadge">Issued Dec 2, 2026</span>
           </div>
-          <ol id="scheduleList" class="relative border-l-2 border-civic-200 ml-2 space-y-4 text-sm"></ol>
+          <ol id="scheduleList" class="relative border-s-2 border-civic-200 ml-2 space-y-4 text-sm"></ol>
         </div>
 
         <div class="space-y-6">
@@ -382,12 +401,19 @@
   </main>
 
   <!-- Footer -->
-  <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500">
-    <span data-i18n="footerText">All 3,161 Phase 1 Union Councils transcribed verbatim from the October 6, 2026 Punjab Gazette (Extraordinary), LG&amp;CD Department (lgcd.punjab.gov.pk). Voter rolls &amp; candidate profiles remain blank until published by ECP.</span>
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500 space-y-2">
+    <div id="liveSyncBar" class="inline-flex flex-wrap items-center justify-center gap-2 px-3 py-1 rounded-full bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
+      <span id="liveSyncDot" class="inline-block w-2 h-2 rounded-full bg-slate-400"></span>
+      <span id="liveSyncText">Auto-sync: waiting for hosted feed</span>
+      <button id="manualSyncBtn" type="button" class="underline font-medium text-civic-800 hover:text-civic-700 ms-1">Refresh</button>
+    </div>
+    <div id="liveSyncAlerts" class="hidden max-w-2xl mx-auto text-start bg-amber-50 border border-amber-200 rounded-lg p-2.5 text-[11px] text-amber-900"></div>
+    <p><span data-i18n="footerText">All 3,161 Phase 1 Union Councils transcribed verbatim from the October 6, 2026 Punjab Gazette (Extraordinary), LG&amp;CD Department (lgcd.punjab.gov.pk). Voter rolls &amp; candidate profiles remain blank until published by ECP.</span></p>
+    <p class="text-[11px] text-slate-400">Independent citizen-built portal (not an official ECP website). Some Gazette PDFs list urban UCs as &ldquo;Urban UC-1&rdquo; or &ldquo;Municipal Committee&rdquo; verbatim. <a href="https://github.com/wajidriaz-philosophy/punjab-lg-2027/issues" target="_blank" rel="noopener" class="underline hover:text-slate-700">Report a data error</a></p>
   </footer>
 
   <!-- Import Modal -->
-  <div id="importModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 modal-backdrop flex items-center justify-center p-4">
+  <div id="importModal" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-50 bg-slate-900/50 modal-backdrop flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-5 sm:p-6 space-y-4">
       <div class="flex items-start justify-between gap-3">
         <div>
@@ -398,7 +424,7 @@
       </div>
       <div class="space-y-3 text-sm">
         <input id="fileImportInput" type="file" accept=".csv,.json" class="w-full text-xs border border-slate-300 rounded-lg p-2 bg-slate-50" />
-        <p class="text-[11px] text-slate-500"><code>name, father_name, district, local_body, uc_no, uc_name, party, symbol, seat_type, first_time, previous_elections, public_bio, source_url</code></p>
+        <p class="text-[11px] text-slate-500"><code>name, father_name, district, local_body, uc_no, uc_name, party, symbol, seat_type, first_time, previous_elections, public_bio, photo_url, source_url</code></p>
       </div>
       <div class="flex items-center justify-end gap-2 pt-2">
         <button id="cancelImportBtn" class="px-3.5 py-2 rounded-lg border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-50 min-h-[38px]" data-i18n="cancelBtn">Cancel</button>
@@ -409,7 +435,7 @@
   </div>
 
   <!-- Candidate Detail Modal -->
-  <div id="candDetailModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 modal-backdrop flex items-center justify-center p-4">
+  <div id="candDetailModal" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-50 bg-slate-900/50 modal-backdrop flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-5 sm:p-6 space-y-4">
       <div class="flex items-start justify-between gap-3">
         <div>
@@ -419,6 +445,72 @@
         <button id="closeCandDetail" class="text-slate-400 hover:text-slate-700 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <div id="cdBody" class="space-y-3 text-sm text-slate-700"></div>
+    </div>
+  </div>
+
+  <!-- Banner Scanner Modal (On-Device OCR + Photo Comparison) -->
+  <div id="scanModal" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-50 bg-slate-900/60 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="scan-line" class="w-4 h-4 text-civic-700"></i>
+            <span data-i18n="scanModalTitle">Election Banner Scanner</span>
+          </h3>
+          <p class="text-xs text-slate-500 mt-0.5" data-i18n="scanModalSub">Snap or upload a roadside banner photo. Text is read privately inside your browser (no photo is uploaded to any server) and matched against candidates, UCs, and districts.</p>
+        </div>
+        <button id="closeScanModal" class="text-slate-400 hover:text-slate-700 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <label class="cursor-pointer flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-civic-800 hover:bg-civic-700 text-white text-xs font-semibold min-h-[44px]">
+          <i data-lucide="camera" class="w-4 h-4"></i>
+          <span data-i18n="scanCameraBtn">Take Banner Photo</span>
+          <input id="scanCameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
+        </label>
+        <label class="cursor-pointer flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold min-h-[44px]">
+          <i data-lucide="image" class="w-4 h-4"></i>
+          <span data-i18n="scanUploadBtn">Upload Photo</span>
+          <input id="scanUploadInput" type="file" accept="image/*" class="hidden" />
+        </label>
+      </div>
+
+      <div id="scanPreviewWrap" class="hidden space-y-3">
+        <img id="scanPreviewImg" alt="Banner preview" class="w-full max-h-56 object-contain rounded-xl border border-slate-200 bg-slate-50" />
+        <div id="scanProgressWrap" class="space-y-1">
+          <div class="flex items-center justify-between text-[11px] text-slate-600">
+            <span id="scanStatusText">Ready to scan...</span>
+            <span id="scanPctText" class="tabular-nums font-semibold">0%</span>
+          </div>
+          <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+            <div id="scanProgressBar" class="h-full bg-emerald-600 transition-all" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="space-y-1.5">
+          <label class="text-[11px] font-semibold text-slate-600" data-i18n="scanExtractedLabel">Detected Text (edit if needed):</label>
+          <div class="flex gap-2">
+            <input id="scanExtractedInput" type="text" class="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-civic-600" placeholder="Candidate name, UC #, or district..." />
+            <button id="scanMatchBtn" type="button" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shrink-0" data-i18n="searchBtn">Search</button>
+          </div>
+        </div>
+        <div id="scanResultsBox" class="space-y-2 max-h-56 overflow-y-auto"></div>
+      </div>
+
+      <p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2.5" data-i18n="scanNote">Note: For accuracy and privacy, this scanner reads printed text on banners (name, UC, party, district) rather than performing biometric face recognition. Once official candidate photos are imported, matched cards show their public photo side-by-side.</p>
+    </div>
+  </div>
+
+  <!-- UC Detail Modal -->
+  <div id="ucDetailModal" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-50 bg-slate-900/50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full max-h-[88vh] overflow-y-auto p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="ucmTitle" class="text-base sm:text-lg font-bold text-slate-900"></h3>
+          <p id="ucmSub" class="text-xs text-slate-500"></p>
+        </div>
+        <button id="closeUcDetail" class="text-slate-400 hover:text-slate-700 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="ucmBody" class="space-y-3 text-xs sm:text-sm text-slate-700"></div>
     </div>
   </div>
 
@@ -438,13 +530,19 @@
         dir: 'ltr', htmlLang: 'en',
         appTitle: 'Punjab Local Government Elections 2027',
         appSubtitle: 'Phase 1 Official Directory • 21 Districts • 3,161 UCs • Polling: Feb 7, 2027',
-        bannerText: '<strong>Verified Official Gazette Data (Zero Demo Records):</strong> All 21 Phase 1 districts, 214 local bodies, and 3,161 Union Councils from the Oct 6, 2026 Punjab Gazette are embedded. Nominations open Dec 14–18, 2026; candidate lists publish Jan 11, 2027.',
         importEcpBtn: 'Import ECP Candidates',
         importBtn: 'Import CSV/JSON',
         topSearchPlaceholder: 'Search candidate, UC, district, Chak # (typos allowed)...',
         ucSearchPlaceholder: 'Search UC name, Chak #, local body, district (typos OK)...',
         candSearchPlaceholder: 'Search candidate name, party, UC, district (typos OK)...',
         searchBtn: 'Search',
+        scanBtn: 'Scan',
+        scanModalTitle: 'Election Banner Scanner',
+        scanModalSub: 'Snap or upload a roadside banner photo. Text is read privately inside your browser (no photo leaves your device) and matched against candidates, UCs, and districts.',
+        scanCameraBtn: 'Take Banner Photo',
+        scanUploadBtn: 'Upload Photo',
+        scanExtractedLabel: 'Detected Text (edit if needed):',
+        scanNote: 'Note: For accuracy and privacy, this scanner reads printed text on banners (name, UC, party, district) rather than performing biometric face recognition. Once official candidate photos are imported, matched cards show their public photo side-by-side.',
         navOverview: 'Overview',
         navUcs: 'All 3,161 UCs',
         navCandidates: 'Candidates',
@@ -480,7 +578,7 @@
         allCandDistOpt: 'All 21 Districts',
         allExpOpt: 'All Experience Levels',
         firstExpOpt: 'First-Time Candidates',
-        prevExpOpt: 'Previously Contested (Won / Lost)',
+        prevExpOpt: 'Returning / Previously Contested',
         resetBtn: 'Reset Filters',
         exportCsvBtn: 'Export CSV',
         thGlobal: '#', thDist: 'District', thDistNo: 'Dist #', thBody: 'Local Government Body',
@@ -527,13 +625,19 @@
         dir: 'rtl', htmlLang: 'ur',
         appTitle: 'پنجاب بلدیاتی انتخابات 2027',
         appSubtitle: 'فیز 1 سرکاری ڈائریکٹری • 21 اضلاع • 3,161 یونین کونسلیں • پولنگ: 7 فروری 2027',
-        bannerText: '<strong>مصدقہ سرکاری گزٹ ڈیٹا (بغیر کسی فرضی ریکارڈ کے):</strong> 6 اکتوبر 2026 کے پنجاب گزٹ کے مطابق فیز 1 کے تمام 21 اضلاع، 214 مقامی ادارے اور 3,161 یونین کونسلیں شامل ہیں۔ کاغذات نامزدگی 14 تا 18 دسمبر 2026؛ حتمی فہرست 11 جنوری 2027۔',
         importEcpBtn: 'ای سی پی امیدوار امپورٹ کریں',
         importBtn: 'CSV/JSON امپورٹ',
         topSearchPlaceholder: 'امیدوار، یو سی، ضلع، چک نمبر تلاش کریں (غلط ہجے بھی کام کریں گے)...',
         ucSearchPlaceholder: 'یو سی نام، چک نمبر، مقامی ادارہ، ضلع تلاش کریں...',
         candSearchPlaceholder: 'امیدوار کا نام، پارٹی، یو سی، ضلع تلاش کریں...',
         searchBtn: 'تلاش کریں',
+        scanBtn: 'سکین',
+        scanModalTitle: 'الیکشن بینر سکینر',
+        scanModalSub: 'سڑک کنارے بینر کی تصویر لیں یا اپ لوڈ کریں۔ متن آپ کے براؤزر میں ہی پڑھا جاتا ہے اور امیدوار، یو سی یا ضلع سے ملایا جاتا ہے۔',
+        scanCameraBtn: 'بینر کی تصویر لیں',
+        scanUploadBtn: 'تصویر اپ لوڈ کریں',
+        scanExtractedLabel: 'پڑھا گیا متن (ضرورت ہو تو درست کریں):',
+        scanNote: 'نوٹ: درستگی اور پرائیویسی کے لیے یہ سکینر بینر پر لکھا ہوا نام، یو سی اور ضلع پڑھتا ہے (بائیو میٹرک فیس ریکگنیشن نہیں)۔ سرکاری تصاویر امپورٹ ہونے پر امیدوار کی تصویر ساتھ دکھائی جائے گی۔',
         navOverview: 'جائزہ',
         navUcs: 'تمام 3,161 یو سیز',
         navCandidates: 'امیدوار',
@@ -616,13 +720,19 @@
         dir: 'rtl', htmlLang: 'skr',
         appTitle: 'پنجاب بلدیاتی الیکشن 2027',
         appSubtitle: 'پہلا مرحلہ سرکاری ڈائریکٹری • 21 ضلعے • 3,161 یونین کونسلاں • ووٹنگ: 7 فروری 2027',
-        bannerText: '<strong>سچا سرکاری گزٹ ڈیٹا (کوئی نقلی ڈیٹا کائنی):</strong> 6 اکتوبر 2026 دے پنجاب گزٹ دے مطابق پہلے مرحلے دے سارے 21 ضلعے، 214 مقامی ادارے اتے 3,161 یونین کونسلاں شامل ہن۔ کاغذ نامزدگی 14 توں 18 دسمبر 2026؛ حتمی لسٹ 11 جنوری 2027۔',
         importEcpBtn: 'ای سی پی امیدوار امپورٹ کرو',
         importBtn: 'CSV/JSON امپورٹ',
         topSearchPlaceholder: 'امیدوار، یو سی، ضلع، چک نمبر گولو (غلط سپیلنگ وی چلسی)...',
         ucSearchPlaceholder: 'یو سی دا ناں، چک نمبر، ادارہ، ضلع گولو...',
         candSearchPlaceholder: 'امیدوار دا ناں، پارٹی، یو سی، ضلع گولو...',
         searchBtn: 'گولو',
+        scanBtn: 'سکین',
+        scanModalTitle: 'الیکشن بینر سکینر',
+        scanModalSub: 'روڈ دے بینر دی تصویر گھنو یا اپ لوڈ کرو۔ لکھت تہاݙے براؤزر وچ ای پڑھی ویندی اے اتے امیدوار، یو سی یا ضلع نال ملائی ویندی اے۔',
+        scanCameraBtn: 'بینر دی تصویر گھنو',
+        scanUploadBtn: 'تصویر اپ لوڈ کرو',
+        scanExtractedLabel: 'پڑھی ڳئی لکھت (لوڑ ہووے تاں درست کرو):',
+        scanNote: 'نوٹ: صحیح معلومات اتے پرائیویسی کیتے ایہہ سکینر بینر تے لکھیا ناں، یو سی اتے ضلع پڑھدے (بائیو میٹرک فیس ریکگنیشن کائنی)۔ سرکاری تصویراں امپورٹ تھیوݨ تے امیدوار دی تصویر نال ݙکھائی ویسی۔',
         navOverview: 'مکمل حال',
         navUcs: 'ساریاں 3,161 یو سیز',
         navCandidates: 'امیدوار',
@@ -708,6 +818,32 @@
     let currentPage = 1;
     let filteredUCs = ALL_UCS;
     let candidates = [];
+    let candIndex = [];
+    let ucVotersMap = {}; // ucId -> { voters, male, female, updated_at, source_url }
+    function slugify(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+    function getUcId(dIdx, bIdx, ucNo) {
+      return `${slugify(DISTRICTS[dIdx].name)}-${slugify(BODIES[bIdx])}-${String(ucNo).padStart(3, '0')}`;
+    }
+    function rebuildCandIndex() {
+      candIndex = candidates.map(c => {
+        const raw = `${c.name||''} ${c.father_name||''} ${c.party||''} ${c.symbol||''} ${c.district||''} ${c.local_body||''} ${c.uc_name||''} uc-${c.uc_no||''}`;
+        const norm = normalizeText(raw);
+        const tokens = norm.split(' ').filter(Boolean);
+        return { c, norm, tokens, phon: tokens.map(phoneticFold) };
+      });
+    }
+    function matchCandsForUc(dIdx, bIdx, ucNo) {
+      const uid = getUcId(dIdx, bIdx, ucNo);
+      const dName = DISTRICTS[dIdx].name.toLowerCase();
+      const bName = BODIES[bIdx].toLowerCase();
+      return candidates.filter(c => {
+        if (c.uc_id && String(c.uc_id).toLowerCase() === uid) return true;
+        if (!c.district || !c.local_body) return false;
+        return String(c.district).toLowerCase() === dName &&
+               String(c.local_body).toLowerCase() === bName &&
+               String(c.uc_no) === String(ucNo);
+      });
+    }
     let chartInstance = null;
 
     function t(key) {
@@ -760,7 +896,7 @@
         .replace(/kehror|kahror|karor/g, 'kehror')
         .replace(/chak\s*no\.?/g, 'chak')
         .replace(/uc\s*no\.?/g, 'uc')
-        .replace(/[^a-z0-9؀-ۿ]+/g, ' ')
+        .replace(/[^a-z0-9؀-ۿݐ-ݿࢠ-ࣿ]+/g, ' ')
         .trim();
     }
 
@@ -779,7 +915,7 @@
         .replace(/q/g, 'k')
         .replace(/w/g, 'v')
         .replace(/z/g, 'j')
-        .replace(/(.)+/g, '$1');
+        .replace(/(.)\1+/g, '$1');
     }
 
     function editDistance(a, b, maxDist) {
@@ -895,7 +1031,7 @@
       renderSchedule();
       renderUCTable();
       renderCandidates();
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     }
 
     document.querySelectorAll('.lang-btn').forEach(btn => {
@@ -1033,6 +1169,7 @@
 
     // --- CHART ---
     function renderChart() {
+      if (!window.Chart) return;
       const sorted = [...DISTRICTS].sort((a, b) => b.totalUCs - a.totalUCs);
       if (chartInstance) chartInstance.destroy();
       chartInstance = new Chart(document.getElementById('districtChart').getContext('2d'), {
@@ -1195,7 +1332,8 @@
           const toks = norm.split(' ').filter(Boolean);
           return fuzzyMatchRecord(q, norm, toks, toks.map(phoneticFold)).matched;
         });
-        if (cMatch && !document.getElementById('tab-candidates').classList.contains('hidden')) {
+        if (cMatch) {
+          switchTab('candidates');
           document.getElementById('candSearchInput').value = q;
           renderCandidates();
           return;
@@ -1210,7 +1348,11 @@
       switchTab('ucs');
     }
 
-    topInput.addEventListener('input', updateTopDropdown);
+    let topSearchTimer = null;
+    topInput.addEventListener('input', () => {
+      clearTimeout(topSearchTimer);
+      topSearchTimer = setTimeout(updateTopDropdown, 150);
+    });
     topInput.addEventListener('keydown', e => { if (e.key === 'Enter') executeTopSearch(); });
     topBtn.addEventListener('click', executeTopSearch);
     topClear.addEventListener('click', () => {
@@ -1274,13 +1416,11 @@
           const d = DISTRICTS[dIdx];
           const bodyName = BODIES[bIdx];
           const rural = isRuralBody(bodyName);
-          const candCount = candidates.filter(c =>
-            c.district.toLowerCase() === d.name.toLowerCase() &&
-            String(c.uc_no) === String(ucNo) &&
-            (!c.local_body || c.local_body.toLowerCase() === bodyName.toLowerCase())
-          ).length;
+          const uid = getUcId(dIdx, bIdx, ucNo);
+          const vRec = ucVotersMap[uid];
+          const candCount = matchCandsForUc(dIdx, bIdx, ucNo).length;
           return `
-            <tr class="hover:bg-emerald-50/40 transition">
+            <tr data-uc-open="${dIdx},${bIdx},${ucNo}" class="uc-row-click cursor-pointer hover:bg-emerald-50/60 transition">
               <td class="px-3.5 py-2.5 text-xs text-slate-400 font-mono tabular-nums">${start + i + 1}</td>
               <td class="px-3.5 py-2.5 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(distShortName(d))}</td>
               <td class="px-3.5 py-2.5 text-xs text-slate-500 font-mono tabular-nums whitespace-nowrap">${dSerial} / ${d.totalUCs}</td>
@@ -1291,7 +1431,7 @@
               <td class="px-3.5 py-2.5 font-mono text-xs text-civic-900 font-semibold whitespace-nowrap tabular-nums">UC-${ucNo}</td>
               <td class="px-3.5 py-2.5 font-medium text-slate-900">${escapeHtml(ucName)}</td>
               <td class="px-3.5 py-2.5 text-xs text-slate-600 whitespace-nowrap tabular-nums">9+4 (13)</td>
-              <td class="px-3.5 py-2.5 text-xs text-slate-400 whitespace-nowrap">${escapeHtml(t('awaitingRoll'))}</td>
+              <td class="px-3.5 py-2.5 text-xs whitespace-nowrap tabular-nums">${vRec && vRec.voters ? `<span class="font-semibold text-slate-800">${Number(vRec.voters).toLocaleString()}</span>` : `<span class="text-slate-400">${escapeHtml(t('awaitingRoll'))}</span>`}</td>
               <td class="px-3.5 py-2.5 text-xs whitespace-nowrap">${candCount > 0 ? `<span class="font-bold text-civic-700 tabular-nums">${candCount}</span>` : `<span class="text-slate-400">${escapeHtml(t('pending'))}</span>`}</td>
               <td class="px-3.5 py-2.5 text-xs whitespace-nowrap"><a href="${escapeHtml(d.pdfUrl)}" target="_blank" rel="noopener" class="text-civic-700 hover:underline font-medium">PDF</a></td>
             </tr>
@@ -1321,6 +1461,14 @@
           `;
         }).join('');
       }
+
+      document.querySelectorAll('.uc-row-click').forEach(el => {
+        el.addEventListener('click', e => {
+          if (e.target.closest('a')) return;
+          const [di, bi, un] = el.dataset.ucOpen.split(',').map(Number);
+          openUcModal(di, bi, un);
+        });
+      });
 
       document.getElementById('ucResultSummary').textContent = total === 0
         ? t('noUcsFound')
@@ -1439,16 +1587,28 @@
     function openCandModal(c) {
       document.getElementById('cdName').textContent = c.name;
       document.getElementById('cdSub').textContent = `${c.party || 'Independent'} • ${c.district} • UC-${c.uc_no} ${c.uc_name || ''}`;
+      const sType = String(c.source_type || 'official').toLowerCase();
+      const sBadge = sType === 'user' ? 'bg-amber-50 text-amber-800 border-amber-200' : (sType === 'historical' ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200');
+      const sLabel = sType === 'user' ? 'User-Submitted' : (sType === 'historical' ? 'Historical Record' : 'Official Source');
+      const histRows = Array.isArray(c.history) && c.history.length ? c.history.map(h => `<div class="p-2 rounded bg-slate-50 border border-slate-200 text-[11px]"><strong>${escapeHtml(h.year || '')}</strong> — ${escapeHtml(h.uc || h.body || '')} • ${escapeHtml(h.party || 'IND')} • <strong>${escapeHtml(h.result || 'N/A')}</strong>${h.votes ? ` (${escapeHtml(h.votes)} votes)` : ''}</div>`).join('') : '';
+      const safeId = encodeURIComponent(String(c.id || c.name || ''));
+      history.replaceState(null, '', '#cand=' + safeId);
       document.getElementById('cdBody').innerHTML = `
+        ${safeUrl(c.photo_url) ? `<img src="${escapeHtml(safeUrl(c.photo_url))}" alt="${escapeHtml(c.name)}" class="w-20 h-20 object-cover rounded-xl border border-slate-200 mb-2" />` : ''}
         <div class="grid grid-cols-2 gap-2 text-xs">
           <div class="p-2.5 rounded bg-slate-50 border border-slate-200"><span class="text-slate-500 block">Father / Spouse</span><strong>${escapeHtml(c.father_name || 'N/A')}</strong></div>
           <div class="p-2.5 rounded bg-slate-50 border border-slate-200"><span class="text-slate-500 block">Seat Type</span><strong>${escapeHtml(c.seat_type || 'General')}</strong></div>
           <div class="p-2.5 rounded bg-slate-50 border border-slate-200"><span class="text-slate-500 block">First Time?</span><strong>${escapeHtml(c.first_time || 'Unknown')}</strong></div>
           <div class="p-2.5 rounded bg-slate-50 border border-slate-200"><span class="text-slate-500 block">Election Symbol</span><strong>${escapeHtml(c.symbol || 'Pending')}</strong></div>
         </div>
-        <div class="text-xs"><strong>Previous Elections (Won/Lost):</strong><p class="text-slate-600 mt-0.5">${escapeHtml(c.previous_elections || 'No previous election record provided.')}</p></div>
+        <div class="flex flex-wrap items-center gap-2 text-[11px]">
+          <span class="px-2 py-0.5 rounded-full border font-semibold ${sBadge}">${sLabel}</span>
+          ${c.nomination_status ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700">${escapeHtml(c.nomination_status)}</span>` : ''}
+          ${c.last_updated ? `<span class="text-slate-400">Updated: ${escapeHtml(c.last_updated)}</span>` : ''}
+        </div>
+        <div class="text-xs"><strong>Previous Elections (Won/Lost):</strong>${histRows ? `<div class="space-y-1 mt-1">${histRows}</div>` : `<p class="text-slate-600 mt-0.5">${escapeHtml(c.previous_elections || 'No previous election record provided.')}</p>`}</div>
         <div class="text-xs"><strong>Public Bio:</strong><p class="text-slate-600 mt-0.5">${escapeHtml(c.public_bio || 'N/A')}</p></div>
-        ${c.source_url ? `<a href="${escapeHtml(c.source_url)}" target="_blank" rel="noopener" class="inline-block text-xs text-civic-700 underline font-medium">View Official Source &rarr;</a>` : ''}
+        ${safeUrl(c.source_url) ? `<a href="${escapeHtml(safeUrl(c.source_url))}" target="_blank" rel="noopener" class="inline-block text-xs text-civic-700 underline font-medium">View Official Source &rarr;</a>` : ''}
       `;
       document.getElementById('candDetailModal').classList.remove('hidden');
     }
@@ -1459,14 +1619,39 @@
     document.getElementById('closeCandDetail').addEventListener('click', () => document.getElementById('candDetailModal').classList.add('hidden'));
 
     // --- IMPORT MODAL (PRIVACY STRIPPING) ---
-    const REDACT_KEYS = ['cnic', 'nic', 'id_card', 'phone', 'mobile', 'cell', 'address', 'home_address', 'email'];
+    const ALLOWED_CAND_FIELDS = new Set([
+      'id', 'name', 'father_name', 'district', 'local_body', 'uc_no', 'uc_name', 'uc_id',
+      'party', 'symbol', 'seat_type', 'nomination_status', 'first_time',
+      'previous_elections', 'history', 'public_bio', 'photo_url', 'source_url',
+      'source_type', 'last_updated'
+    ]);
+    function sanitizeCandidateRecord(obj) {
+      const clean = {};
+      Object.keys(obj || {}).forEach(k => {
+        const kl = String(k || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+        if (ALLOWED_CAND_FIELDS.has(kl)) clean[kl] = obj[k];
+      });
+      clean.photo_url = safeUrl(clean.photo_url);
+      clean.source_url = safeUrl(clean.source_url);
+      return clean;
+    }
+    function isSensitiveCol(col) {
+      const kl = String(col || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+      return !ALLOWED_CAND_FIELDS.has(kl);
+    }
+    function safeUrl(u) {
+      const s = String(u || '').trim();
+      return /^https?:\/\//i.test(s) ? s : '';
+    }
     const openImport = () => document.getElementById('importModal').classList.remove('hidden');
     const closeImport = () => document.getElementById('importModal').classList.add('hidden');
-    ['openImportBtn', 'bannerImportBtn', 'emptyImportBtn'].forEach(id => document.getElementById(id).addEventListener('click', openImport));
+    ['openImportBtn', 'emptyImportBtn'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('click', openImport); });
     ['closeImportModal', 'cancelImportBtn'].forEach(id => document.getElementById(id).addEventListener('click', closeImport));
 
     document.getElementById('clearCandBtn').addEventListener('click', () => {
       candidates = [];
+      rebuildCandIndex();
+      try { localStorage.removeItem('punjab_lg_2027_candidates'); } catch (err) {}
       renderCandidates();
       renderUCTable();
       closeImport();
@@ -1506,7 +1691,7 @@
       return rows.slice(1).map(r => {
         const obj = {};
         headers.forEach((h, i) => {
-          if (!REDACT_KEYS.some(k => h.includes(k))) obj[h] = r[i] || '';
+          if (!isSensitiveCol(h)) obj[h] = r[i] || '';
         });
         return obj;
       });
@@ -1525,19 +1710,39 @@
             items = (Array.isArray(parsed) ? parsed : [parsed]).map(obj => {
               const clean = {};
               Object.keys(obj || {}).forEach(k => {
-                if (!REDACT_KEYS.some(rk => k.toLowerCase().includes(rk))) clean[k.toLowerCase()] = obj[k];
+                if (!isSensitiveCol(k)) clean[k.toLowerCase()] = obj[k];
               });
               return clean;
             });
           } else {
             items = parseCSV(txt);
           }
-          candidates = items.filter(x => x.name);
+          const validDistSet = new Set(DISTRICTS.map(d => d.name.toLowerCase()));
+          const seenKeys = new Set();
+          const validated = [];
+          let dupes = 0, badDist = 0;
+          items.forEach(raw => {
+            const rec = sanitizeCandidateRecord(raw);
+            if (!rec.name || !rec.district) return;
+            if (!validDistSet.has(String(rec.district).toLowerCase())) { badDist++; return; }
+            const dk = `${String(rec.district).toLowerCase()}|${String(rec.uc_id || rec.uc_no || '')}|${String(rec.name).toLowerCase()}`;
+            if (seenKeys.has(dk)) { dupes++; return; }
+            seenKeys.add(dk);
+            validated.push(rec);
+          });
+          if (validated.length === 0) {
+            showToast('Import failed: no valid Phase 1 candidate rows found');
+            return;
+          }
+          candidates = validated;
+          try { localStorage.setItem('punjab_lg_2027_candidates', JSON.stringify(candidates)); } catch (err) {}
+          rebuildCandIndex();
           renderCandidates();
           renderUCTable();
+          renderCompare();
           closeImport();
           switchTab('candidates');
-          showToast(`Imported ${candidates.length} official candidate records (sensitive fields stripped)`);
+          showToast(`Imported ${candidates.length} candidates (skipped ${dupes} dupes, ${badDist} invalid districts)`);
         } catch (err) {
           showToast('Could not parse file: check CSV/JSON format');
         }
@@ -1545,50 +1750,406 @@
       reader.readAsText(file);
     });
 
-    // Optional auto-sync from hosted data/candidates.json & data/sync_status.json
-    async function tryAutoLoadHostedData() {
-      const badge = document.getElementById('liveSyncBadge');
-      if (window.location.protocol === 'file:') {
-        if (badge) badge.textContent = 'Offline Mode';
-        return;
+    // --- UC DETAIL MODAL & SHAREABLE HASH LINKS ---
+    function openUcModal(dIdx, bIdx, ucNo) {
+      const row = ALL_UCS.find(r => r[0] === dIdx && r[1] === bIdx && r[2] === ucNo);
+      if (!row) return;
+      const d = DISTRICTS[dIdx];
+      const b = BODIES[bIdx];
+      const uid = getUcId(dIdx, bIdx, ucNo);
+      const vRec = ucVotersMap[uid];
+      const list = matchCandsForUc(dIdx, bIdx, ucNo);
+      const shareUrl = `${location.origin}${location.pathname}#uc=${uid}`;
+      document.getElementById('ucmTitle').textContent = `UC-${ucNo} — ${row[3]}`;
+      document.getElementById('ucmSub').textContent = `${distDisplayName(d)} • ${b} • #${row[4]}/${d.totalUCs}`;
+      document.getElementById('ucmBody').innerHTML = `
+        <div class="rounded-lg border border-slate-200 overflow-hidden text-xs">
+          <div class="bg-slate-100 px-3 py-1.5 font-bold text-slate-700">Official Election Results &amp; Voter Status</div>
+          <div class="divide-y divide-slate-100">
+            <div class="flex justify-between px-3 py-1.5"><span class="text-slate-500">Total Registered Voters</span><strong class="tabular-nums">${vRec && vRec.voters ? Number(vRec.voters).toLocaleString() : 'Awaiting official data'}</strong></div>
+            <div class="flex justify-between px-3 py-1.5"><span class="text-slate-500">Total Polling Stations</span><strong class="tabular-nums">${vRec && vRec.polling_stations ? Number(vRec.polling_stations).toLocaleString() : 'Awaiting official data'}</strong></div>
+            <div class="flex justify-between px-3 py-1.5"><span class="text-slate-500">Contesting Candidates</span><strong class="tabular-nums">${list.length > 0 ? list.length : 'Awaiting official list'}</strong></div>
+            <div class="flex justify-between px-3 py-1.5"><span class="text-slate-500">Winner / Margin</span><strong>${vRec && vRec.winner ? `${escapeHtml(vRec.winner)} (${escapeHtml(vRec.margin || '—')})` : 'Awaiting results'}</strong></div>
+          </div>
+        </div>
+        <div class="rounded-lg border border-emerald-200 bg-emerald-50/40 overflow-hidden text-[11px]">
+          <div class="bg-emerald-100/70 px-3 py-1.5 font-bold text-emerald-950">Data Verification Record</div>
+          <div class="grid grid-cols-2 gap-x-3 gap-y-1 px-3 py-2 text-emerald-950">
+            <span>Source: <strong>Punjab Gazette</strong></span>
+            <span>Published: <strong>6 Oct 2026</strong></span>
+            <span>Notification: <strong>${escapeHtml(d.notif)}</strong></span>
+            <span>Status: <strong>Verified Gazette</strong></span>
+          </div>
+        </div>
+        <div class="space-y-1.5">
+          <p class="text-xs font-bold text-slate-800">Contesting Candidates (${list.length})</p>
+          ${list.length ? list.map(c => `<div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs"><strong>${escapeHtml(c.name)}</strong> — ${escapeHtml(c.party || 'Independent')} (${escapeHtml(c.symbol || 'Pending')})</div>`).join('') : '<p class="text-xs text-slate-500">No official candidates loaded for this UC yet.</p>'}
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+          <a href="${escapeHtml(d.pdfUrl)}" target="_blank" rel="noopener" class="text-civic-700 underline font-semibold">Official Gazette PDF &rarr;</a>
+          <button type="button" id="copyUcLinkBtn" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium">Copy Share Link</button>
+        </div>
+        <p class="text-[10px] text-slate-400 font-mono break-all">ID: ${uid}</p>
+      `;
+      document.getElementById('ucDetailModal').classList.remove('hidden');
+      document.getElementById('copyUcLinkBtn').addEventListener('click', () => {
+        history.replaceState(null, '', '#uc=' + uid);
+        if (navigator.clipboard) navigator.clipboard.writeText(shareUrl).catch(() => {});
+        showToast('Share link copied');
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+    document.getElementById('closeUcDetail').addEventListener('click', () => document.getElementById('ucDetailModal').classList.add('hidden'));
+
+    // Esc + Click-outside to close all modals
+    ['importModal', 'candDetailModal', 'scanModal', 'ucDetailModal'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('click', e => { if (e.target === el) el.classList.add('hidden'); });
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        ['importModal', 'candDetailModal', 'scanModal', 'ucDetailModal'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.add('hidden');
+        });
       }
+    });
+
+    // Live auto-sync from hosted data/candidates.json, data/uc_voters.json & data/sync_status.json
+    let _lastLiveSyncAt = 0;
+    let _liveSyncInFlight = false;
+    let _lastCandSignature = '';
+
+    function formatSyncTime(isoStr) {
+      if (!isoStr) return 'unknown';
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return String(isoStr);
+      return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function updateSyncUI(state, text, newLinks) {
+      const dot = document.getElementById('liveSyncDot');
+      const txt = document.getElementById('liveSyncText');
+      const alerts = document.getElementById('liveSyncAlerts');
+      if (dot) {
+        dot.className = 'inline-block w-2 h-2 rounded-full ' + (
+          state === 'live' ? 'bg-emerald-500' :
+          state === 'syncing' ? 'bg-amber-400 animate-pulse' : 'bg-slate-400'
+        );
+      }
+      if (txt) txt.textContent = text;
+      if (alerts) {
+        const safeLinks = (Array.isArray(newLinks) ? newLinks : []).map(u => safeUrl(u)).filter(Boolean);
+        if (safeLinks.length > 0) {
+          alerts.classList.remove('hidden');
+          alerts.innerHTML = `<div class="font-semibold mb-1">New official PDF link(s) detected (${safeLinks.length}):</div>` +
+            safeLinks.slice(0, 6).map(u => `<div><a href="${escapeHtml(u)}" target="_blank" rel="noopener" class="underline break-all">${escapeHtml(u)}</a></div>`).join('');
+        } else {
+          alerts.classList.add('hidden');
+          alerts.innerHTML = '';
+        }
+      }
+    }
+
+    async function tryAutoLoadHostedData(isInitial = false) {
+      if (window.location.protocol === 'file:' || _liveSyncInFlight) return;
+      _liveSyncInFlight = true;
+      _lastLiveSyncAt = Date.now();
+      if (!isInitial) updateSyncUI('syncing', 'Checking for live updates…', null);
+      let anyOk = false;
+      let statusLastChecked = '';
+      let detectedLinks = [];
       try {
         const ts = Date.now();
-        const [cRes, sRes] = await Promise.allSettled([
+        const [cSettled, vSettled, sSettled] = await Promise.allSettled([
           fetch(`./data/candidates.json?t=${ts}`, { cache: 'no-store' }),
+          fetch(`./data/uc_voters.json?t=${ts}`, { cache: 'no-store' }),
           fetch(`./data/sync_status.json?t=${ts}`, { cache: 'no-store' })
         ]);
-        if (cRes.status === 'fulfilled' && cRes.value.ok) {
-          const data = await cRes.value.json();
+
+        if (cSettled.status === 'fulfilled' && cSettled.value.ok) {
+          anyOk = true;
+          const data = await cSettled.value.json();
           const list = Array.isArray(data) ? data : (Array.isArray(data.candidates) ? data.candidates : []);
           const clean = list.map(obj => {
             const out = {};
             Object.keys(obj || {}).forEach(k => {
-              if (!REDACT_KEYS.some(rk => k.toLowerCase().includes(rk))) out[k.toLowerCase()] = obj[k];
+              const kl = k.toLowerCase();
+              if (typeof ALLOWED_CAND_FIELDS !== 'undefined' ? ALLOWED_CAND_FIELDS.has(kl) : !isSensitiveCol(k)) {
+                out[kl] = obj[k];
+              }
             });
             return out;
           }).filter(x => x.name);
-          if (clean.length > 0) {
+          const sig = JSON.stringify(clean.map(x => [x.id || '', x.name || '', x.last_updated || '', x.nomination_status || '']));
+          if (clean.length > 0 && sig !== _lastCandSignature) {
+            _lastCandSignature = sig;
             candidates = clean;
+            rebuildCandIndex();
             renderCandidates();
             renderUCTable();
           }
         }
-        if (sRes.status === 'fulfilled' && sRes.value.ok && badge) {
-          const status = await sRes.value.json();
-          const checked = status.last_checked ? String(status.last_checked).slice(0, 10) : '';
-          badge.textContent = checked ? `Synced ${checked}` : 'Live Ready';
-        } else if (badge) {
-          badge.textContent = 'Live Ready';
+
+        if (vSettled.status === 'fulfilled' && vSettled.value.ok) {
+          anyOk = true;
+          const vData = await vSettled.value.json();
+          if (vData && typeof vData === 'object') {
+            ucVotersMap = vData.ucs || vData;
+            renderUCTable();
+          }
+        }
+
+        if (sSettled.status === 'fulfilled' && sSettled.value.ok) {
+          anyOk = true;
+          const sData = await sSettled.value.json();
+          statusLastChecked = sData.last_checked || '';
+          detectedLinks = Array.isArray(sData.new_links_detected) ? sData.new_links_detected : [];
+        }
+
+        if (anyOk) {
+          const checkedLabel = statusLastChecked ? `ECP checked ${formatSyncTime(statusLastChecked)}` : 'Live feed connected';
+          updateSyncUI('live', `${checkedLabel} · Auto-refresh every 5 min`, detectedLinks);
+        } else {
+          updateSyncUI('idle', 'Offline / preview mode (live sync activates on GitHub Pages)', []);
         }
       } catch (err) {
-        if (badge) badge.textContent = 'Standalone Mode';
+        updateSyncUI('idle', 'Offline / preview mode (live sync activates on GitHub Pages)', []);
+      } finally {
+        _liveSyncInFlight = false;
+        if (isInitial) handleUrlHash();
       }
     }
 
+    // Manual refresh button + automatic 5-minute polling + refresh on tab focus
+    document.getElementById('manualSyncBtn')?.addEventListener('click', () => tryAutoLoadHostedData(false));
+    setInterval(() => {
+      if (document.visibilityState === 'visible') tryAutoLoadHostedData(false);
+    }, 5 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && (Date.now() - _lastLiveSyncAt) > 60 * 1000) {
+        tryAutoLoadHostedData(false);
+      }
+    });
+
+    function handleUrlHash() {
+      const h = location.hash || '';
+      if (h.startsWith('#uc=')) {
+        const target = h.slice(4);
+        const match = ALL_UCS.find(r => getUcId(r[0], r[1], r[2]) === target);
+        if (match) openUcModal(match[0], match[1], match[2]);
+      } else if (h.startsWith('#cand=')) {
+        const cid = decodeURIComponent(h.slice(6));
+        const c = candidates.find(x => String(x.id || '') === cid || String(x.name || '') === cid);
+        if (c) openCandModal(c);
+      }
+    }
+
+    // --- ON-DEVICE BANNER SCANNER (OCR + FUZZY SEARCH) ---
+    const scanModal = document.getElementById('scanModal');
+    const scanPreviewWrap = document.getElementById('scanPreviewWrap');
+    const scanPreviewImg = document.getElementById('scanPreviewImg');
+    const scanStatusText = document.getElementById('scanStatusText');
+    const scanPctText = document.getElementById('scanPctText');
+    const scanProgressBar = document.getElementById('scanProgressBar');
+    const scanExtractedInput = document.getElementById('scanExtractedInput');
+    const scanResultsBox = document.getElementById('scanResultsBox');
+
+    function openScanModal() { scanModal.classList.remove('hidden'); if (window.lucide) lucide.createIcons(); }
+    function closeScanModal() { scanModal.classList.add('hidden'); }
+    document.getElementById('scanBannerBtn').addEventListener('click', openScanModal);
+    document.getElementById('closeScanModal').addEventListener('click', closeScanModal);
+
+    function runBannerMatch(text) {
+      const q = String(text || '').trim();
+      if (!q) {
+        scanResultsBox.innerHTML = '<p class="text-xs text-slate-500">Enter or scan a name, UC, or district.</p>';
+        return;
+      }
+      const cHits = candidates.map(c => {
+        const raw = `${c.name} ${c.party||''} ${c.district||''} ${c.uc_name||''} uc-${c.uc_no||''}`;
+        const norm = normalizeText(raw);
+        const toks = norm.split(' ').filter(Boolean);
+        return { c, m: fuzzyMatchRecord(q, norm, toks, toks.map(phoneticFold)) };
+      }).filter(x => x.m.matched).sort((a, b) => b.m.score - a.m.score).slice(0, 4);
+
+      const uHits = [];
+      for (let i = 0; i < UC_INDEX.length; i++) {
+        const it = UC_INDEX[i];
+        const m = fuzzyMatchRecord(q, it.norm, it.tokens, it.phon);
+        if (m.matched) uHits.push({ row: it.row, m });
+      }
+      uHits.sort((a, b) => b.m.score - a.m.score);
+
+      let out = '';
+      if (cHits.length) {
+        out += cHits.map(h => `
+          <div class="p-2.5 rounded-lg border border-emerald-200 bg-emerald-50 flex items-center gap-3 text-xs">
+            ${safeUrl(h.c.photo_url) ? `<img src="${escapeHtml(safeUrl(h.c.photo_url))}" alt="" class="w-10 h-10 rounded-lg object-cover border border-emerald-200 shrink-0" />` : ''}
+            <div class="min-w-0 flex-1">
+              <p class="font-bold text-slate-900">${escapeHtml(h.c.name)}</p>
+              <p class="text-slate-600">${escapeHtml(h.c.party || 'Independent')} • ${escapeHtml(h.c.district)} UC-${escapeHtml(h.c.uc_no)}</p>
+              <p class="text-[11px] text-slate-500">${escapeHtml(h.c.previous_elections || 'Previous history not listed')}</p>
+            </div>
+          </div>
+        `).join('');
+      }
+      if (uHits.length) {
+        out += uHits.slice(0, 5).map(h => {
+          const [dIdx, bIdx, ucNo, ucName] = h.row;
+          return `
+            <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50 text-xs">
+              <p class="font-semibold text-slate-900">UC-${ucNo} ${escapeHtml(ucName)} — ${escapeHtml(distShortName(DISTRICTS[dIdx]))}</p>
+              <p class="text-[11px] text-slate-500">${escapeHtml(BODIES[bIdx])}</p>
+            </div>
+          `;
+        }).join('');
+      }
+      scanResultsBox.innerHTML = out || '<p class="text-xs text-slate-500">No close matches yet. Try editing the detected text above.</p>';
+    }
+
+    async function handleBannerFile(file) {
+      if (!file) return;
+      scanPreviewWrap.classList.remove('hidden');
+      scanResultsBox.innerHTML = '';
+      scanProgressBar.style.width = '5%';
+      scanPctText.textContent = '5%';
+      scanStatusText.textContent = 'Loading image...';
+
+      const reader = new FileReader();
+      reader.onload = async e => {
+        scanPreviewImg.src = String(e.target.result);
+        if (!window.Tesseract) {
+          scanStatusText.textContent = 'OCR library unavailable offline — type banner text below.';
+          return;
+        }
+        try {
+          scanStatusText.textContent = 'Reading banner text locally...';
+          const result = await Tesseract.recognize(e.target.result, 'eng+urd', {
+            logger: m => {
+              if (m.progress !== undefined) {
+                const pct = Math.round(m.progress * 100);
+                scanProgressBar.style.width = pct + '%';
+                scanPctText.textContent = pct + '%';
+                if (m.status) scanStatusText.textContent = m.status;
+              }
+            }
+          });
+          const cleaned = String(result.data.text || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+          scanExtractedInput.value = cleaned;
+          scanStatusText.textContent = cleaned ? 'Scan complete' : 'No clear text found — type name/UC below.';
+          runBannerMatch(cleaned);
+        } catch (err) {
+          scanStatusText.textContent = 'Could not read image — type banner text below.';
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    document.getElementById('scanCameraInput').addEventListener('change', e => handleBannerFile(e.target.files[0]));
+    document.getElementById('scanUploadInput').addEventListener('change', e => handleBannerFile(e.target.files[0]));
+    document.getElementById('scanMatchBtn').addEventListener('click', () => runBannerMatch(scanExtractedInput.value));
+    scanExtractedInput.addEventListener('keydown', e => { if (e.key === 'Enter') runBannerMatch(scanExtractedInput.value); });
+
+    // --- INTERACTIVE PUNJAB MAP (Leaflet.js) ---
+    const DIST_COORDS = {
+      'Lahore': [31.5204, 74.3587], 'Rawalpindi': [33.5651, 73.0169], 'Murree': [33.9070, 73.3943],
+      'Chakwal': [32.9328, 72.8630], 'Talagang': [32.9296, 72.4150], 'Sialkot': [32.4945, 74.5229],
+      'Narowal': [32.1021, 74.8730], 'Chiniot': [31.7200, 72.9789], 'Kasur': [31.1179, 74.4408],
+      'Nankana Sahib': [31.4492, 73.7125], 'Okara': [30.8081, 73.4458], 'Pakpattan': [30.3410, 73.3866],
+      'Khanewal': [30.3017, 71.9321], 'Bahawalpur': [29.3956, 71.6836], 'Lodhran': [29.5339, 71.6324],
+      'Rajanpur': [29.1044, 70.3301], 'Dera Ghazi Khan': [30.0489, 70.6455], 'Taunsa': [30.7036, 70.6505],
+      'Sargodha': [32.0836, 72.6711], 'Hafizabad': [32.0709, 73.6880], 'Bhakkar': [31.6253, 71.0657]
+    };
+    let mapInstance = null;
+    function initPunjabMap() {
+      const el = document.getElementById('punjabMap');
+      if (!el || !window.L || mapInstance) return;
+      mapInstance = L.map('punjabMap', { scrollWheelZoom: false }).setView([31.35, 72.7], 6);
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri', maxZoom: 12
+      }).addTo(mapInstance);
+      DISTRICTS.forEach(d => {
+        const coords = DIST_COORDS[d.name];
+        if (!coords) return;
+        const r = Math.max(8, Math.min(22, Math.sqrt(d.totalUCs) * 1.05));
+        const m = L.circleMarker(coords, {
+          radius: r, color: '#064e3b', weight: 1.5, fillColor: '#059669', fillOpacity: 0.72
+        }).addTo(mapInstance);
+        m.bindPopup(`
+          <div style="font-size:12px;line-height:1.45;min-width:170px">
+            <strong>${escapeHtml(distDisplayName(d))}</strong><br/>
+            Total UCs: <strong>${d.totalUCs}</strong> (${d.urbanUCs} Urban / ${d.ruralUCs} Rural)<br/>
+            Local Bodies: ${d.bodyCount} &bull; Direct Seats: ${(d.totalUCs*9).toLocaleString()}<br/>
+            <button type="button" onclick="window._jumpToDistrict(${d.id})" style="margin-top:6px;padding:4px 8px;background:#065f46;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600">View all ${d.totalUCs} UCs</button>
+            <a href="${escapeHtml(d.pdfUrl)}" target="_blank" rel="noopener" style="margin-left:8px;color:#065f46;text-decoration:underline">PDF</a>
+          </div>
+        `);
+      });
+    }
+    window._jumpToDistrict = function(id) {
+      distFilter.value = String(id);
+      populateBodyFilter();
+      bodyFilter.value = 'ALL';
+      typeFilter.value = 'ALL';
+      document.getElementById('ucSearchInput').value = '';
+      applyUCFilters();
+      switchTab('ucs');
+    };
+
+    // --- COMPARE DISTRICTS ---
+    function initCompareDropdowns() {
+      const a = document.getElementById('cmpDistA');
+      const b = document.getElementById('cmpDistB');
+      if (!a || !b) return;
+      a.innerHTML = DISTRICTS.map(d => `<option value="${d.id}">${escapeHtml(d.name)}</option>`).join('');
+      b.innerHTML = DISTRICTS.map(d => `<option value="${d.id}">${escapeHtml(d.name)}</option>`).join('');
+      a.value = '0'; // Lahore
+      b.value = '16'; // Dera Ghazi Khan
+      a.addEventListener('change', renderCompare);
+      b.addEventListener('change', renderCompare);
+      renderCompare();
+    }
+    function renderCompare() {
+      const box = document.getElementById('cmpResults');
+      const a = DISTRICTS[Number(document.getElementById('cmpDistA')?.value || 0)];
+      const b = DISTRICTS[Number(document.getElementById('cmpDistB')?.value || 1)];
+      if (!box || !a || !b) return;
+      const ca = candidates.filter(c => String(c.district||'').toLowerCase() === a.name.toLowerCase()).length;
+      const cb = candidates.filter(c => String(c.district||'').toLowerCase() === b.name.toLowerCase()).length;
+      const rows = [
+        ['Total UCs', a.totalUCs, b.totalUCs],
+        ['Urban UCs', a.urbanUCs, b.urbanUCs],
+        ['Rural UCs', a.ruralUCs, b.ruralUCs],
+        ['Local Bodies', a.bodyCount, b.bodyCount],
+        ['Direct Seats (x9)', (a.totalUCs*9).toLocaleString(), (b.totalUCs*9).toLocaleString()],
+        ['Reserved Seats (x4)', (a.totalUCs*4).toLocaleString(), (b.totalUCs*4).toLocaleString()],
+        ['Loaded Candidates', ca, cb],
+      ];
+      box.innerHTML = rows.map(([lbl, va, vb]) => `
+        <div class="grid grid-cols-3 items-center py-1.5 border-b border-slate-100 tabular-nums">
+          <span class="font-bold text-civic-900">${va}</span>
+          <span class="text-center text-[11px] text-slate-500">${lbl}</span>
+          <span class="font-bold text-slate-800 text-end">${vb}</span>
+        </div>
+      `).join('');
+    }
+
+    // Restore browser-saved candidates from localStorage if present
+    try {
+      const saved = JSON.parse(localStorage.getItem('punjab_lg_2027_candidates') || '[]');
+      if (Array.isArray(saved) && saved.length > 0) {
+        candidates = saved.map(sanitizeCandidateRecord).filter(x => x.name);
+        rebuildCandIndex();
+      }
+    } catch (err) {}
+
     // Initialize in English
     applyLanguage('en');
-    tryAutoLoadHostedData();
+    initPunjabMap();
+    initCompareDropdowns();
+    tryAutoLoadHostedData(true);
   </script>
 </body>
 </html>
